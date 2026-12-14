@@ -98,12 +98,19 @@ def _to_db_tuple(rec: dict[str, Any]) -> tuple[Any, ...]:
     )
 
 
-def bulk_load_records(conn: psycopg.Connection[Any], records: Iterable[dict[str, Any]]) -> int:
+def bulk_load_records(
+    conn: psycopg.Connection[Any],
+    records: Iterable[dict[str, Any]],
+    commit: bool = True,
+) -> int:
     """Idempotently bulk-load normalized records via temp-table COPY + ON CONFLICT DO NOTHING."""
     col_list = ", ".join(SOURCE_COLUMNS)
     inserted = 0
     with conn.cursor() as cur:
-        cur.execute("CREATE TEMP TABLE _stg_source_records (LIKE source_records) ON COMMIT DROP;")
+        cur.execute(
+            "CREATE TEMP TABLE IF NOT EXISTS _stg_source_records (LIKE source_records INCLUDING DEFAULTS) ON COMMIT DROP;"
+        )
+        cur.execute("TRUNCATE TABLE _stg_source_records;")
         with cur.copy(f"COPY _stg_source_records ({col_list}) FROM STDIN") as copy:
             for rec in records:
                 copy.write_row(_to_db_tuple(rec))
@@ -115,5 +122,6 @@ def bulk_load_records(conn: psycopg.Connection[Any], records: Iterable[dict[str,
             """
         )
         inserted = cur.rowcount or 0
-    conn.commit()
+    if commit:
+        conn.commit()
     return inserted

@@ -1,0 +1,44 @@
+{
+  "mode": "sealed_test",
+  "threshold": 0.55,
+  "blocking_stats": {
+    "pass1_dmeta_last_byear": 57569,
+    "pass1_dmeta_last_byear_sec": 0.385,
+    "pass2_dob_dmeta_first": 35529,
+    "pass2_dob_dmeta_first_sec": 0.232,
+    "pass3a_phone": 42021,
+    "pass3a_phone_sec": 0.118,
+    "pass3b_member_id": 2073,
+    "pass3b_member_id_sec": 0.13,
+    "pass4_postal_dmeta_last": 44007,
+    "pass4_postal_dmeta_last_sec": 0.283,
+    "pass5_fuzzy_and_swaps": 49492,
+    "pass5_sec": 2.307,
+    "total_unique_pairs": 89941,
+    "block_cap_used": 40,
+    "total_sec": 3.719
+  },
+  "blocking_eval": {
+    "split": "sealed_test",
+    "candidate_pairs": 89941,
+    "true_pairs": 48169,
+    "blocked_true_pairs": 47598,
+    "missed_true_pairs": 571,
+    "blocking_recall": 0.988146,
+    "candidate_precision": 0.529214
+  },
+  "clustering_eval": {
+    "split": "sealed_test",
+    "n_records": 40046,
+    "pred_entities": 16491,
+    "true_entities": 14788,
+    "max_pred_cluster_size": 11,
+    "singleton_rate": 0.3291,
+    "tp_pairs": 42930,
+    "fp_pairs": 1904,
+    "fn_pairs": 5239,
+    "pairwise_precision": 0.957532,
+    "pairwise_recall": 0.891237,
+    "pairwise_f1": 0.923196
+  }
+}

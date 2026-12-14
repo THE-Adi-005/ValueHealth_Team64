@@ -1,0 +1,44 @@
+{
+  "mode": "dev",
+  "threshold": 0.55,
+  "blocking_stats": {
+    "pass1_dmeta_last_byear": 23542,
+    "pass1_dmeta_last_byear_sec": 0.248,
+    "pass2_dob_dmeta_first": 17650,
+    "pass2_dob_dmeta_first_sec": 0.097,
+    "pass3a_phone": 20864,
+    "pass3a_phone_sec": 0.135,
+    "pass3b_member_id": 1033,
+    "pass3b_member_id_sec": 0.031,
+    "pass4_postal_dmeta_last": 22071,
+    "pass4_postal_dmeta_last_sec": 0.172,
+    "pass5_fuzzy_and_swaps": 22764,
+    "pass5_sec": 0.833,
+    "total_unique_pairs": 37450,
+    "block_cap_used": 30,
+    "total_sec": 1.626
+  },
+  "blocking_eval": {
+    "split": "dev",
+    "candidate_pairs": 37450,
+    "true_pairs": 24102,
+    "blocked_true_pairs": 23836,
+    "missed_true_pairs": 266,
+    "blocking_recall": 0.988964,
+    "candidate_precision": 0.636475
+  },
+  "clustering_eval": {
+    "split": "dev",
+    "n_records": 20061,
+    "pred_entities": 8328,
+    "true_entities": 7415,
+    "max_pred_cluster_size": 11,
+    "singleton_rate": 0.3337,
+    "tp_pairs": 21439,
+    "fp_pairs": 732,
+    "fn_pairs": 2663,
+    "pairwise_precision": 0.966984,
+    "pairwise_recall": 0.889511,
+    "pairwise_f1": 0.926631
+  }
+}

@@ -1,0 +1,65 @@
+=== EXPLAIN (ANALYZE, BUFFERS) STAGE: BEFORE ===
+Probe values from train: {'dmeta_last': 'ATKNS', 'birth_year': 1958, 'dob_norm': datetime.date(1958, 2, 2), 'dmeta_first': 'XLB', 'phone_norm': '3492825659', 'full_name_norm': 'shelby t adkins'}
+
+--- 1. Pass 1: Phonetic Surname + Birth Year (split-isolated) ---
+Gather  (cost=1000.00..10057.43 rows=1 width=31) (actual time=1.489..57.486 rows=10 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=7599
+  ->  Parallel Seq Scan on source_records  (cost=0.00..9057.33 rows=1 width=31) (actual time=5.640..45.849 rows=3 loops=3)
+        Filter: ((split = 'train'::text) AND (dmeta_last = 'ATKNS'::text) AND (birth_year = '1958'::smallint))
+        Rows Removed by Filter: 66663
+        Buffers: shared hit=7599
+Planning:
+  Buffers: shared hit=5
+Planning Time: 0.149 ms
+Execution Time: 58.178 ms
+
+--- 2. Pass 2: Exact DOB + Phonetic First Name (split-isolated) ---
+Gather  (cost=1000.00..10057.43 rows=1 width=34) (actual time=0.410..37.664 rows=5 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=7599
+  ->  Parallel Seq Scan on source_records  (cost=0.00..9057.33 rows=1 width=34) (actual time=9.190..28.295 rows=2 loops=3)
+        Filter: ((split = 'train'::text) AND (dob_norm = '1958-02-02'::date) AND (dmeta_first = 'XLB'::text))
+        Rows Removed by Filter: 66665
+        Buffers: shared hit=7599
+Planning:
+  Buffers: shared hit=9
+Planning Time: 0.277 ms
+Execution Time: 37.713 ms
+
+--- 3. Pass 3: Exact Normalized Phone (split-isolated) ---
+Gather  (cost=1000.00..9849.20 rows=2 width=31) (actual time=0.369..37.262 rows=4 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=7599
+  ->  Parallel Seq Scan on source_records  (cost=0.00..8849.00 rows=1 width=31) (actual time=8.665..27.565 rows=1 loops=3)
+        Filter: ((split = 'train'::text) AND (phone_norm = '3492825659'::text))
+        Rows Removed by Filter: 66665
+        Buffers: shared hit=7599
+Planning Time: 0.073 ms
+Execution Time: 37.303 ms
+
+--- 4. Pass 5: Bounded Fuzzy Trigram Name Top-25 (pg_trgm % + <->) ---
+Limit  (cost=9849.13..9850.53 rows=12 width=35) (actual time=236.905..242.537 rows=12 loops=1)
+  Buffers: shared hit=7673
+  ->  Gather Merge  (cost=9849.13..9850.53 rows=12 width=35) (actual time=236.903..242.533 rows=12 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=7673
+        ->  Sort  (cost=8849.11..8849.12 rows=6 width=35) (actual time=231.305..231.306 rows=4 loops=3)
+              Sort Key: ((full_name_norm <-> 'shelby t adkins'::text))
+              Sort Method: quicksort  Memory: 25kB
+              Buffers: shared hit=7673
+              Worker 0:  Sort Method: quicksort  Memory: 25kB
+              Worker 1:  Sort Method: quicksort  Memory: 25kB
+              ->  Parallel Seq Scan on source_records  (cost=0.00..8849.03 rows=6 width=35) (actual time=15.651..231.040 rows=4 loops=3)
+                    Filter: ((full_name_norm % 'shelby t adkins'::text) AND (split = 'train'::text))
+                    Rows Removed by Filter: 66663
+                    Buffers: shared hit=7599
+Planning:
+  Buffers: shared hit=11
+Planning Time: 3.394 ms
+Execution Time: 242.922 ms
+

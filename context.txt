@@ -50,7 +50,8 @@ Whenever planning, coding, designing schemas, running experiments, or writing do
 3. **API & Reproducibility:** OpenAPI docs, `/health`, `/version` (commit SHA + model version), `/match`, `/review-queue`, `/entities/merge|unmerge`. Pin all dependencies for Python 3.11. One-command fresh-clone run from `README.md`.
 4. **Mandatory `15:30` Dev Rehearsal & Freeze:** Execute the entire fresh-run pipeline + `predictions.csv` format/sanity validation on `Dev` by `15:30` before running `Sealed Test`. Push final `main` strictly before `18:00`.
 
-### E. Truthful Docs & AI Accountability
+### E. Truthful Docs, Living Guide & AI Accountability
 1. **Code-Verified Docs Only:** Keep `README.md`, `DATA.md`, and `docs/` (`architecture`, `data_model`, `api`, `evaluation`, `runbook`, `limitations`) strictly accurate to verified code, real metrics, and actual `EXPLAIN ANALYZE` outputs.
-2. **Live `AI_USAGE.md` Log:** Document tools used and **3 real AI mistakes caught & fixed**.
-3. **Verification Gate:** Never claim a command, test, or query plan passes unless run after the final edit and directly observed.
+2. **Update `PROJECT_GUIDE.md` Every Prompt/Phase:** On every user prompt or phase milestone, update `PROJECT_GUIDE.md` with verified progress, exact metrics, tools used, concrete edge cases with examples/fixes, and next steps.
+3. **Live `AI_USAGE.md` Log:** Document tools used and **3 real AI mistakes caught & fixed**.
+4. **Verification Gate:** Never claim a command, test, or query plan passes unless run after the final edit and directly observed.
