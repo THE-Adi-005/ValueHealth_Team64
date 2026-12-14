@@ -10,6 +10,7 @@ from typing import Any
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import HTMLResponse
 
 from src.api.schemas import (
     MatchCandidateOut,
@@ -52,6 +53,67 @@ def _get_artifact() -> dict[str, Any] | None:
     if not model_path.exists():
         return None
     return load_model_artifact(model_path)
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def home_ui() -> str:
+    """Interactive Patient Record Matching & Review Queue UI."""
+    return """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>ValueHealth AI — Track E Patient Matching</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 920px; margin: 2rem auto; padding: 0 1rem; color: #0f172a; background: #f8fafc; }
+  h1 { margin-bottom: .25rem; } .sub { color: #475569; margin-bottom: 1.5rem; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; }
+  label { font-size: .82rem; font-weight: 600; color: #334155; display: block; margin-bottom: .25rem; }
+  input, select { width: 100%; box-sizing: border-box; padding: .5rem; border: 1px solid #cbd5e1; border-radius: 6px; }
+  button { margin-top: .9rem; background: #0f172a; color: #fff; border: none; padding: .6rem 1.1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin-top: .75rem; font-size: .9rem; }
+  th, td { border-bottom: 1px solid #e2e8f0; padding: .45rem .5rem; text-align: left; }
+  .badge { padding: .15rem .45rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+  .ok { background: #dcfce7; color: #166534; } .warn { background: #fef3c7; color: #92400e; } .bad { background: #fee2e2; color: #991b1b; }
+</style>
+</head>
+<body>
+  <h1>ValueHealth AI — Patient Record Matching</h1>
+  <div class="sub">Track E Entity Resolution | <a href="/docs">OpenAPI (/docs)</a> | <a href="/health">/health</a> | <a href="/version">/version</a></div>
+  <div class="card">
+    <div class="grid">
+      <div><label>Name *</label><input id="raw_name" value="Katherine Brooks"></div>
+      <div><label>Source</label><select id="source_system"><option>clinic</option><option>lab</option><option>pharmacy</option><option>payer</option></select></div>
+      <div><label>Split</label><select id="split"><option>dev</option><option>train</option><option>sealed_test</option></select></div>
+      <div><label>DOB</label><input id="raw_dob" placeholder="1983-06-15"></div>
+      <div><label>Gender</label><input id="raw_gender" placeholder="F / M / U"></div>
+      <div><label>Phone</label><input id="raw_phone" placeholder="5551234567"></div>
+      <div><label>Address</label><input id="raw_address" placeholder="10 Oak St, Austin, TX 78701"></div>
+      <div><label>Member ID</label><input id="raw_member_id" placeholder="****567890"></div>
+    </div>
+    <button onclick="runMatch()">Find Likely Matches</button>
+  </div>
+  <div class="card" id="out">Submit a patient record to inspect blocking candidates, calibrated scores, and review flags.</div>
+<script>
+async function runMatch() {
+  const payload = {
+    raw_name: document.getElementById('raw_name').value,
+    source_system: document.getElementById('source_system').value,
+    split: document.getElementById('split').value,
+    raw_dob: document.getElementById('raw_dob').value || null,
+    raw_gender: document.getElementById('raw_gender').value || null,
+    raw_phone: document.getElementById('raw_phone').value || null,
+    raw_address: document.getElementById('raw_address').value || null,
+    raw_member_id: document.getElementById('raw_member_id').value || null
+  };
+  const r = await fetch('/match', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+  const d = await r.json();
+  if (!r.ok) { document.getElementById('out').innerHTML = '<b>Error:</b> ' + JSON.stringify(d); return; }
+  let rows = d.likely_matches.map(m => `<tr><td>${m.record_id}</td><td>${m.entity_id || '-'}</td><td>${m.source_system}</td><td>${m.full_name_norm || ''}</td><td>${m.dob_norm || ''}</td><td><b>${m.match_score}</b></td><td><span class="badge ${m.vetoed ? 'bad' : (m.review_flagged ? 'warn' : 'ok')}">${m.vetoed ? 'VETOED' : (m.reason_code || 'MATCH')}</span></td></tr>`).join('');
+  document.getElementById('out').innerHTML = `<div><b>Normalized:</b> ${JSON.stringify(d.query_normalized)} | <b>Candidates:</b> ${d.candidate_count} | <b>Model:</b> ${d.model_version}</div><table><thead><tr><th>Record</th><th>Entity</th><th>Source</th><th>Name</th><th>DOB</th><th>Score</th><th>Status</th></tr></thead><tbody>${rows || '<tr><td colspan="7">No blocking candidates found</td></tr>'}</tbody></table>`;
+}
+</script>
+</body>
+</html>"""
 
 
 @app.get("/health")

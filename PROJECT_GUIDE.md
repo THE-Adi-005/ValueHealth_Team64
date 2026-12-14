@@ -107,13 +107,10 @@
 
 ---
 
-## 5. Final Verification & Interview Reminder
+## 5. Final Verification & Remaining Hackathon-Day Checklist
 
-Run the full test suite and start the FastAPI server for interactive exploration (`/docs`):
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest tests -v
-.\.venv\Scripts\uvicorn.exe src.api.app:app --host 0.0.0.0 --port 8008
-```
-
-*(Important for the hackathon rules: have your teammate make real commits from their own GitHub account on `main` before the `18:00` freeze, and keep [PROJECT_GUIDE.md](file:///f:/ValueHealthAI/PROJECT_GUIDE.md) handy for the 45-minute face-to-face technical interview!)*
+- **Live UI & OpenAPI:** Open **`http://localhost:8008/`** (interactive matcher UI) or **`http://localhost:8008/docs`** (OpenAPI). *(Note: on Windows Chrome, never browse to `0.0.0.0:8008` — `0.0.0.0` is a server bind address and fails with `ERR_ADDRESS_INVALID`.)*
+- **Remaining Hackathon-Day Items Before `18:00` Freeze:**
+  1. **Second teammate commits:** Have your teammate clone `https://github.com/THE-Adi-005/ValueHealth_Team64` and push real commits from their own GitHub account.
+  2. **Starter repo & `09:00` kickoff twists:** If ValueHealth provides a starter template repository (`patient-record-linkage`) or announces a `09:00` requirement change (5th source + late batch + DB change), register it in `src/ingestion/adapters.py`, add migration SQL in `db/003_migrations.sql`, and verify `predictions.csv` matches the exact required template path/format.
+  3. **Fresh-clone rehearsal:** Verify `--mode full` on a clean DB or fresh clone per `README.md`.

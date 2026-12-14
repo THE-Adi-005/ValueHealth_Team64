@@ -104,6 +104,10 @@ def test_acid_merge_unmerge_history_and_rollback() -> None:
 def test_fastapi_health_version_validation_and_match_smoke() -> None:
     client = TestClient(app)
 
+    r_home = client.get("/")
+    assert r_home.status_code == 200
+    assert "Patient Record Matching" in r_home.text
+
     r_health = client.get("/health")
     assert r_health.status_code == 200
     assert r_health.json()["status"] == "ok"

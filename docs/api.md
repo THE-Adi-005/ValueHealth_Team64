@@ -4,6 +4,9 @@ Served by FastAPI ([src/api/app.py](file:///f:/ValueHealthAI/src/api/app.py)), d
 
 ## Endpoints
 
+### `GET /`
+Serves a lightweight interactive HTML Patient Matching UI allowing live queries against `POST /match`, plus quick links to `/docs`, `/health`, and `/version`.
+
 ### `GET /health`
 Verifies live PostgreSQL connectivity (`SELECT 1`).
 - **200 OK:** `{"status": "ok", "db": "connected"}`
