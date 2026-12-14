@@ -1,0 +1,56 @@
+# ValueHealth AI 1-Day Hackathon — Project Context & Master Execution Prompt
+
+## 1. Hackathon Context & Constraints
+- **Window:** Dec 14, 6:00 PM – Dec 15, 6:00 PM (Code freeze at `18:00` on `main` branch; track locked by `10:15`; no live demos).
+- **Locked Track:** **Track E — Patient Record Matching (Entity Resolution)**
+- **Runtime Standard:** **Python 3.11** (`3.11.9` locally, `python:3.11-slim` in Docker) + PostgreSQL 16 (`pg_trgm`) via Docker.
+- **Team & Ownership (2 Balanced Members):**
+  - **Member 1 (Data, Infra, Blocking, Incremental & API):** `docker-compose`, `.env.example`, `db/001_schema.sql` (with `split` column + immutability trigger), `db/002_indexes.sql`, `db/003_migrations.sql`, `EXPLAIN (ANALYZE, BUFFERS)`, `SourceAdapterRegistry` (4+1 sources) & normalization, `blocking.py`, `incremental.py`, `metrics.py`, `error_analysis.py`, FastAPI (`/health`, `/version`, `/match`, `/review-queue`, `/entities/*`), DB/API `pytest` suite, `README.md` & `docs/`.
+  - **Member 2 (BYOD Generator, Split, Features, ML & Clustering):** `generate_data.py` (stub + 200k + 5th source/late-batch), `split_data.py` (household-disjoint `140k/20k/40k` sorted CSVs), `DATA.md` (with generator commit SHA + sorted-CSV checksums), vectorized `features.py`, `GroupKFold` `model.py` + calibration, `clustering.py` (greedy average-linkage + runtime guards), `review.py`, `AI_USAGE.md`.
+  - Both members commit regularly from their own GitHub accounts and own/explain every commit in the 45-min interview.
+- **Primary Metric:** **Pairwise F1** improvement over baseline on a **sealed test set** (plus Precision & Recall computed end-to-end across all true pairs in the split, including pairs missed by blocking).
+- **Judging Weights:** Sealed-test F1 lift + split soundness (35%) | Approach, realistic data & DB reasoning (25%) | Evaluation, error analysis & query plans (20%) | Code quality, reproducibility & docs (20%).
+
+---
+
+## 2. Master Execution Prompt (Follow On Every Task)
+
+Whenever planning, coding, designing schemas, running experiments, or writing docs for this repository, enforce ALL rules below:
+
+### A. Build Order, BYOD Data Hygiene & Kickoff Readiness
+1. **Stay locked on Track E** and progress sequentially: **Schema & Generator/Split Freeze (Tonight) -> Load, Plans, Kickoff Twist & Level 1 (Morning) -> Level 2 (Learn & Group) -> Level 3 (Explain & Ship) -> Dev Rehearsal (15:30) -> Sealed Test & Freeze**.
+2. **Strict 4-Way Split Hygiene & Non-Circular Freeze:**
+   - Pin `Faker`, `numpy`, `pandas` (and all deps) in `requirements.txt`.
+   - **Two-Commit Data Freeze BEFORE any modeling:** Commit 1 adds `requirements.txt`, `generate_data.py`, and `split_data.py`; run generation + household-disjoint split (`--seed 42`) producing **sorted CSVs** (`train ~140k / dev ~20k / sealed_test ~40k` + separate evaluation-only `ground_truth.csv`); Commit 2 records **Commit 1's exact SHA** and **sorted-CSV SHA-256 checksums** in `DATA.md`.
+   - **Keep `household_id` and `true_entity_id` strictly out of `source_records` and features.**
+   - **Never tune on Dev:** Tune model hyperparameters, probability calibration, $\tau_{\text{merge}}$, AND blocking caps exclusively on `Train` (`GroupKFold` + `40k`-density Train slices). Keep `Dev (20k)` clean for single milestone evaluation & error analysis, and run `Sealed Test (40k)` only for locked Baseline and Final verification.
+3. **Avoid Circular Generation:** Keep generator nickname/phonetic/typo pools **partly disjoint** from matcher feature lookup tables, inject error types with no bespoke feature, and document deliberate twin (`~2%`) and household (`~8–10%`) ratios + Track E BYOD sizing in `DATA.md`.
+4. **Kickoff-Twist Readiness from Hour 0:**
+   - Implement a `SourceAdapterRegistry` so a **5th source (new format + 1 extra field)** registers cleanly without pipeline rewrites.
+   - Design `blocking.py`, `incremental.py`, and `clustering.py` so a **late batch links incrementally to existing entities** via indexed DB lookups without full reclustering.
+   - Keep SQL migrations (`003_migrations.sql`) incremental.
+
+### B. Data-Layer Engineering Rules (PostgreSQL)
+1. **Cross-Split Isolation in Postgres:** `source_records` MUST include `split TEXT NOT NULL CHECK (split IN ('train', 'dev', 'sealed_test'))` (plus `'late_batch'` or target split on kickoff), and **every blocking query MUST enforce `a.split = b.split`** (and lead/include `split` in blocking indexes) so cross-split false pairs are never generated and never distort block sizes.
+2. **Lean, Truly Immutable & Auditable Schema:** Only essential tables (`source_records`, `entities`, `record_entity_links`, `review_queue`, plus `entity_link_history` if ACID merge/unmerge stretch is built). Enforce immutability on `source_records` with a `BEFORE UPDATE OR DELETE` trigger. Enforce `UNIQUE(record_id)` on `record_entity_links`, PK/FK, `NOT NULL`, and `CHECK` constraints.
+3. **Placeholder Nulling & Normalization:** Compute Double Metaphone once in Python (`jellyfish`) during ingestion and store materialized blocking keys. Null out placeholders (`0000000000`, `9999999999`, `UNKNOWN`, `N/A`, `1900-01-01`, etc.) across all fields before indexing so generic keys don't explode blocks.
+4. **Index Discipline & Proof:** Create composite B-tree indexes on `(split, ...)` blocking keys and a `pg_trgm` GIN index for fuzzy names (`SET LOCAL pg_trgm.similarity_threshold` + `%` / `<->` top-K bounded lookup; never bare `similarity() > x`). Time the trigram pass early on 40k/200k rows. Capture **before/after `EXPLAIN (ANALYZE, BUFFERS)` specifically on the blocking/lookup queries** and confirm active usage via `pg_stat_user_indexes`.
+5. **Hard `15:00` Stretch Cutoff:** No stretch work after `15:00` on Dec 15. Max 1–2 high-ROI stretch items (ACID Merge/Unmerge + SQL `WITH RECURSIVE` vs NetworkX) *only* if Core + tests pass before `14:30`.
+6. **Security & SQL Safety:** Parameterized SQL only. Zero secrets in git or history; use `.env.example`.
+
+### C. ML, Blocking Budget & Clustering Rules
+1. **Enforce Pair Compute Budget:** Keep candidate pairs strictly bounded (`<= 2.5M` on 140k train, `<= 300k` on 20k dev, `<= 800k` on 40k sealed test) using proportional block caps (`max(30, int(0.001 * N_split))` + secondary-key splitting, tuned on a `Train` slice) and vectorized `rapidfuzz` features.
+2. **Learned Penalties Over Brittle Hard Vetoes:** Make old address (`house_number_conflict`), DOB distance, and partial member-ID mismatches **learned features / soft penalties**. Reserve hard vetoes strictly for compound contradictions (`gender_conflict == 1` [`M` vs `F`] AND `first_jw < 0.70` AND `member_id_exact == 0`).
+3. **Explicit Anti-Chaining Clustering + Runtime Guards:** Partition non-vetoed edges (`p >= tau_cand`) into weakly connected components. If any component exceeds `max_comp_size = 150`, raise `tau_cand` locally (`+0.10` steps) until bounded before running **Greedy Average-Linkage Agglomerative Clustering** (non-candidate pairs = `0.0`, vetoed = `-inf`, stop when best cross-cluster average `< tau_merge` or `max_cluster_size = 20` reached).
+4. **Honest End-to-End Evaluation & Review Queue:** Compute Pairwise Precision/Recall/F1 over **all pairs in the split** (counting pairs missed by blocking as false negatives). Route borderline/conflicted pairs to `review_queue` with reasons, and break down false merges and missed links by source and field.
+
+### D. Production-Grade Code, Rehearsal & Freeze Safety
+1. **Robust Behaviour:** Validate inputs via Pydantic, handle missing/messy fields safely without crashes, and log decisions.
+2. **Automated Tests (One Command):** Unit tests (adapters, normalization, immutability trigger, blocking split-isolation, features, greedy average-linkage + component-size guard, incremental linking, ACID merge/unmerge) + FastAPI smoke tests runnable in one command.
+3. **API & Reproducibility:** OpenAPI docs, `/health`, `/version` (commit SHA + model version), `/match`, `/review-queue`, `/entities/merge|unmerge`. Pin all dependencies for Python 3.11. One-command fresh-clone run from `README.md`.
+4. **Mandatory `15:30` Dev Rehearsal & Freeze:** Execute the entire fresh-run pipeline + `predictions.csv` format/sanity validation on `Dev` by `15:30` before running `Sealed Test`. Push final `main` strictly before `18:00`.
+
+### E. Truthful Docs & AI Accountability
+1. **Code-Verified Docs Only:** Keep `README.md`, `DATA.md`, and `docs/` (`architecture`, `data_model`, `api`, `evaluation`, `runbook`, `limitations`) strictly accurate to verified code, real metrics, and actual `EXPLAIN ANALYZE` outputs.
+2. **Live `AI_USAGE.md` Log:** Document tools used and **3 real AI mistakes caught & fixed**.
+3. **Verification Gate:** Never claim a command, test, or query plan passes unless run after the final edit and directly observed.

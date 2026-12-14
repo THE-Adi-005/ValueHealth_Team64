@@ -1,0 +1,18 @@
+# Virtual environment & Python artifacts
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment & secrets
+.env
+
+# Hackathon prompt / local scratch (keep repo clean)
+AI_ML_Intern_Hiring_Hackathon___Value Health.pdf
+*.log
+
+# Generated large datasets & model binaries (reproducible via committed scripts)
+data/generated/
+models/*.joblib
+models/*.pkl
