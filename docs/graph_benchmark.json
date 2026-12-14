@@ -1,0 +1,11 @@
+{
+  "split": "dev",
+  "subgraph_nodes": 2000,
+  "thresholded_edges": 236,
+  "tau_merge": 0.35,
+  "networkx_components": 1776,
+  "sql_recursive_components": 1776,
+  "counts_match": true,
+  "networkx_sec": 0.006,
+  "sql_recursive_sec": 0.0345
+}

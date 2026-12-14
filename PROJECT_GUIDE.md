@@ -1,6 +1,6 @@
 # Track E: Complete Living Project Guide (`PROJECT_GUIDE.md`)
 
-> **Last Updated:** Phase 2 Code Pushed to GitHub (`https://github.com/THE-Adi-005/ValueHealth_Team64`)
+> **Last Updated:** Phase 4 Complete — Final `40k` Sealed Test Verified (`Pairwise F1 = 0.996772`, `+0.0736` over `0.923196` baseline), All Docs & Tests Complete
 > **Governing Prompt:** [context.txt](file:///f:/ValueHealthAI/context.txt) | **Execution Plan:** [BUILD.md](file:///f:/ValueHealthAI/BUILD.md) | **Data Freeze:** [DATA.md](file:///f:/ValueHealthAI/DATA.md)
 
 ---
@@ -31,22 +31,25 @@
   - **`dev` (20,061 rows, [docs/baseline_dev.json](file:///f:/ValueHealthAI/docs/baseline_dev.json)):** `1.626s` | `37,450` pairs | **Blocking Recall `0.9890`** | **`Pairwise F1 = 0.926631`** (`P=0.9670`, `R=0.8895`, `732` FP, `2,663` FN)
   - **`sealed_test` Anchor (40,046 rows, [docs/baseline_sealed.json](file:///f:/ValueHealthAI/docs/baseline_sealed.json)):** `3.719s` | `89,941` pairs | **Blocking Recall `0.9881`** | **`Pairwise F1 = 0.923196`** (`P=0.9575`, `R=0.8912`, `1,904` FP, `5,239` FN)
 
-### Phase 2 — Pairwise ML, Greedy Clustering & Incremental Linker (BUILT & TESTED)
-- **Tests:** **`10 passed in 5.34s`** ([tests/test_phase2.py](file:///f:/ValueHealthAI/tests/test_phase2.py) verifies soft move penalty vs twin/gender veto, anti-chaining bridge blocking, `max_comp_size` splitter guard, and late-batch 5th-source incremental PostgreSQL linking).
-- **[src/matching/features.py](file:///f:/ValueHealthAI/src/matching/features.py):** 32 vectorized `RapidFuzz` + NumPy domain features (`SHARED_NICKNAMES` only — non-circular), soft conflict penalties (`house_number_conflict`, `dob_conflict`, `member_id_conflict`), `twin_risk_flag`, and compound gender+name/DOB contradiction veto (`compute_hard_veto_mask`).
-- **[src/matching/clustering.py](file:///f:/ValueHealthAI/src/matching/clustering.py):** Weakly connected components -> `max_comp_size=150` guard -> exact **Greedy Average-Linkage Agglomerative Clustering** (non-blocked pairs imputed as `0.0`, vetoed pairs `-inf`, `max_cluster_size=20`).
-- **[src/matching/model.py](file:///f:/ValueHealthAI/src/matching/model.py):** 5-fold `GroupKFold` (`household_id`) LightGBM vs Logistic Regression comparison strictly on `Train (140k)`, Platt calibration on folds `0+1`, `40k`-density OOF `tau_merge` sweep on folds `2+3`, keeping `Dev` and `Sealed Test` completely untouched during training.
-- **[src/matching/incremental.py](file:///f:/ValueHealthAI/src/matching/incremental.py):** Indexed late-batch linking against active PostgreSQL entities + review-queue insertion inside an ACID transaction.
+### Phase 3 & Phase 4 — API, Error Analysis, Stretch Benchmark & Final Sealed Test (DONE)
+- **Tests:** **`14 passed in 8.12s`** ([tests/test_phase3.py](file:///f:/ValueHealthAI/tests/test_phase3.py) & [tests/test_kickoff_twist.py](file:///f:/ValueHealthAI/tests/test_kickoff_twist.py) verifying FastAPI `/health`, `/version`, `/match` valid + 422, ACID `/entities/merge` & `/unmerge`, and live 5th-source `telehealth` late-batch linking).
+- **Refined Review Queue ([src/matching/review.py](file:///f:/ValueHealthAI/src/matching/review.py)):** Flagged **`21`** contested pairs on `dev` (`11` possible twins, `9` borderline soft conflicts, `1` borderline match) and **`48`** on `sealed_test` (`30` possible twins, `11` borderline soft conflicts, `7` borderline matches).
+- **Stretch Benchmark ([docs/graph_benchmark.json](file:///f:/ValueHealthAI/docs/graph_benchmark.json)):** SQL `WITH RECURSIVE` connected components (`0.0345s`) matched `NetworkX` (`0.0060s`) identically (`1,776` components on `2,000` nodes).
+- **Clean `dev` Rehearsal ([docs/final_dev_metrics.json](file:///f:/ValueHealthAI/docs/final_dev_metrics.json)):** `Pairwise F1 = 0.997025` (`Precision = 1.0000`, `0` FP, `143` FN, `max_cluster_size = 6` vs Baseline `0.926631` and Naive CC `39` FP).
+- **Final `40k` Sealed Test ([docs/final_sealed_test_metrics.json](file:///f:/ValueHealthAI/docs/final_sealed_test_metrics.json), [predictions.csv](file:///f:/ValueHealthAI/predictions.csv)):**
+  - Baseline `0.923196` (`1,904` FP / `5,239` FN) -> **Final `0.996772`** (`Precision = 0.999791`, `Recall = 0.993772`, **`10` FP** [100% twins], **`300` FN**, `max_cluster_size = 6`; Naive CC leaked `222` FP with `max_cluster_size = 9`).
+  - `predictions.csv` validated (`40,046` rows, `14,888` unique entities, zero nulls).
 
 ---
 
-## 2. What We Aim to Do Next (Roadmap to `18:00` Freeze)
+## 2. Complete Checklist & Interview Prep Focus
 
-| Phase | What We Build Next | Goal / Gate |
+| Artifact / Criterion | Status | Where to Verify |
 | :--- | :--- | :--- |
-| **Phase 2 Run (Now)** | Run `model.py train` (`Train`-only CV + `40k` OOF calibration) and `model.py predict --split dev` (clean comparison vs `0.926631` baseline and naive connected components). | Beat `0.926631` baseline F1 cleanly on `Dev`, cut FP twin/chaining errors, verify `train_cv_comparison.json`. |
-| **Phase 3 (Level 3 App & `15:00` Stretch Stop)** | Build `review.py` + `error_analysis.py` (by source & field), FastAPI (`/health`, `/version`, `/match`, `/review-queue`), full `pytest` + API smoke tests. Optional pre-`15:00` stretch: ACID `/entities/merge` & `/unmerge` + `WITH RECURSIVE` vs NetworkX benchmark. | Production API + 100% passing single-command tests; zero stretch after `15:00`. |
-| **Phase 4 (`15:30` Rehearsal & `18:00` Freeze)** | `15:30` full fresh-run rehearsal on `dev` -> `16:15` final locked run on `sealed_test` -> `predictions.csv` sanity check -> truthful `README.md` & `docs/` audit -> push `main` before `18:00`. | Reproducible fresh-clone run + clear lift over `0.923196` sealed baseline. |
+| **35% Sealed-Test Lift & Split Soundness** | DONE | [predictions.csv](file:///f:/ValueHealthAI/predictions.csv), [DATA.md](file:///f:/ValueHealthAI/DATA.md), [docs/evaluation.md](file:///f:/ValueHealthAI/docs/evaluation.md) |
+| **25% Approach, BYOD Data & DB Reasoning** | DONE | [docs/architecture.md](file:///f:/ValueHealthAI/docs/architecture.md), [docs/data_model.md](file:///f:/ValueHealthAI/docs/data_model.md), [db/001_schema.sql](file:///f:/ValueHealthAI/db/001_schema.sql) |
+| **20% Eval, Error Analysis & Query Plans** | DONE | [docs/dev_error_analysis.json](file:///f:/ValueHealthAI/docs/dev_error_analysis.json), [docs/sealed_test_error_analysis.json](file:///f:/ValueHealthAI/docs/sealed_test_error_analysis.json), [docs/plans_before.txt](file:///f:/ValueHealthAI/docs/plans_before.txt), [docs/plans_after.txt](file:///f:/ValueHealthAI/docs/plans_after.txt) |
+| **20% Code Quality, Tests & Docs** | DONE | [README.md](file:///f:/ValueHealthAI/README.md), [docs/api.md](file:///f:/ValueHealthAI/docs/api.md), [docs/runbook.md](file:///f:/ValueHealthAI/docs/runbook.md), [docs/limitations.md](file:///f:/ValueHealthAI/docs/limitations.md), [AI_USAGE.md](file:///f:/ValueHealthAI/AI_USAGE.md) |
 
 ---
 
@@ -104,12 +107,13 @@
 
 ---
 
-## 5. Immediate Next Action (Run Phase 2 Training & Clean Dev Evaluation)
+## 5. Final Verification & Interview Reminder
+
+Run the full test suite and start the FastAPI server for interactive exploration (`/docs`):
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests -v
-.\.venv\Scripts\python.exe -m src.matching.model train
-.\.venv\Scripts\python.exe -m src.matching.model predict --split dev --out-predictions data/generated/dev_predictions.csv --out-metrics docs/level2_dev.json
+.\.venv\Scripts\uvicorn.exe src.api.app:app --host 0.0.0.0 --port 8008
 ```
 
-*(Keep `sealed_test` untouched until Phase 4 after `dev` evaluation, error analysis, API, and `15:30` rehearsal pass!)*
+*(Important for the hackathon rules: have your teammate make real commits from their own GitHub account on `main` before the `18:00` freeze, and keep [PROJECT_GUIDE.md](file:///f:/ValueHealthAI/PROJECT_GUIDE.md) handy for the 45-minute face-to-face technical interview!)*

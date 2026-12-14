@@ -12,7 +12,8 @@ __pycache__/
 AI_ML_Intern_Hiring_Hackathon___Value Health.pdf
 *.log
 
-# Generated large datasets & model binaries (reproducible via committed scripts)
+# Generated large datasets, rehearsal outputs & model binaries (reproducible via committed scripts)
 data/generated/
+predictions_dev.csv
 models/*.joblib
 models/*.pkl

@@ -1,0 +1,54 @@
+{
+  "split": "dev",
+  "total_true_pairs": 24102,
+  "total_pred_pairs": 23959,
+  "false_merges_fp": 0,
+  "missed_links_fn": 143,
+  "fp_breakdown": {
+    "by_lookalike_type": {},
+    "by_source_pair": {}
+  },
+  "fn_breakdown": {
+    "by_pipeline_stage": {
+      "blocked_then_rejected_by_model_or_clustering": 15,
+      "missed_by_blocking": 128
+    },
+    "by_source_pair": {
+      "lab <-> pharmacy": 28,
+      "lab <-> payer": 26,
+      "payer <-> pharmacy": 25,
+      "clinic <-> pharmacy": 21,
+      "clinic <-> payer": 20,
+      "clinic <-> lab": 20,
+      "pharmacy <-> pharmacy": 1,
+      "payer <-> payer": 1,
+      "lab <-> lab": 1
+    },
+    "by_corruption_tag": {
+      "missing_phone": 83,
+      "dob_typo": 74,
+      "old_or_moved_address": 69,
+      "missing_dob": 65,
+      "surname_change": 63,
+      "changed_phone": 56,
+      "missing_member_id": 44,
+      "first_typo": 33,
+      "name_swap": 22,
+      "unmodeled_apt_drift": 13,
+      "last_typo": 10,
+      "placeholder_phone": 9,
+      "first_initial_only": 8,
+      "missing_gender": 6,
+      "dob_swapped_dm": 4,
+      "phonetic_last": 4,
+      "phonetic_first": 3
+    },
+    "pairs_with_missing_field": {
+      "raw_dob": 65,
+      "raw_gender": 10,
+      "raw_phone": 83,
+      "raw_address": 19,
+      "raw_member_id": 44
+    }
+  }
+}

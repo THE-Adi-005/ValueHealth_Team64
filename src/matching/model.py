@@ -25,27 +25,9 @@ from src.eval.metrics import cluster_assignments_to_df, evaluate_blocking, evalu
 from src.ingestion.loader import get_psycopg_dsn
 from src.matching.baseline import cluster_connected_components
 from src.matching.blocking import generate_candidate_pairs_for_split
+from src.matching.calibration import PlattCalibrator
 from src.matching.clustering import cluster_greedy_average_linkage
 from src.matching.features import FEATURE_NAMES, compute_hard_veto_mask, extract_pair_features, fetch_records_for_split
-
-
-def _logit(p: np.ndarray) -> np.ndarray:
-    p_clip = np.clip(p, 1e-6, 1.0 - 1e-6)
-    return np.log(p_clip / (1.0 - p_clip)).reshape(-1, 1)
-
-
-class PlattCalibrator:
-    """Lightweight pickleable Platt sigmoid calibrator over model probabilities."""
-
-    def __init__(self) -> None:
-        self._lr = LogisticRegression(C=1.0, max_iter=500)
-
-    def fit(self, raw_probs: np.ndarray, y: np.ndarray) -> "PlattCalibrator":
-        self._lr.fit(_logit(raw_probs), y)
-        return self
-
-    def transform(self, raw_probs: np.ndarray) -> np.ndarray:
-        return self._lr.predict_proba(_logit(raw_probs))[:, 1]
 
 
 def train_and_calibrate(
@@ -150,12 +132,21 @@ def train_and_calibrate(
     )
     winner_oof = oof_lgb if winner_name == "lightgbm" else oof_lr
 
-    # Separate Calibration on folds 0+1 (~56k), then 40k-density tau_merge tuning on folds 2+3 (~56k -> trim to ~40k)
-    cal_mask = valid_oof & ((f1_arr == 0) | (f1_arr == 1))
-    calibrator = PlattCalibrator().fit(winner_oof[cal_mask], y[cal_mask])
+    # Separate leak-free calibration & 40k-density threshold tuning inside Train:
+    # 1) Fit cal_model on folds 0+1, calibrate on fold 2
+    cal_tr_mask = (f1_arr <= 1) & (f2_arr <= 1)
+    cal_val_mask = (f1_arr == 2) & (f2_arr == 2)
+    cal_model = _make_lgb() if winner_name == "lightgbm" else _make_lr()
+    cal_model.fit(X[cal_tr_mask], y[cal_tr_mask])
+    cal_raw = cal_model.predict_proba(X[cal_val_mask])[:, 1]
+    calibrator_tune = PlattCalibrator().fit(cal_raw, y[cal_val_mask])
 
-    # Build a ~40k-density OOF Train threshold-tuning slice from folds 2 and 3 (unseen by calibrator & model fold)
-    tune_rids_pool = [r for r in train_rids if rec_fold[r] in (2, 3)]
+    # 2) Fit tau_model on folds 0+1+2, score a ~40k-density household-intact slice from folds 3+4
+    tau_tr_mask = (f1_arr <= 2) & (f2_arr <= 2)
+    tau_model = _make_lgb() if winner_name == "lightgbm" else _make_lr()
+    tau_model.fit(X[tau_tr_mask], y[tau_tr_mask])
+
+    tune_rids_pool = [r for r in train_rids if rec_fold[r] in (3, 4)]
     hh_counts: dict[str, int] = {}
     for r in tune_rids_pool:
         hh = hh_of[r]
@@ -173,8 +164,9 @@ def train_and_calibrate(
 
     tune_pair_idx = [i for i, (a, b) in enumerate(pairs) if a in tune_rids_set and b in tune_rids_set]
     tune_pairs = [pairs[i] for i in tune_pair_idx]
-    tune_probs = calibrator.transform(winner_oof[tune_pair_idx])
-    tune_veto = compute_hard_veto_mask(X[tune_pair_idx])
+    tune_raw = tau_model.predict_proba(X[tune_pair_idx])[:, 1] if tune_pair_idx else np.zeros(0, dtype=np.float64)
+    tune_probs = calibrator_tune.transform(tune_raw) if len(tune_raw) else np.zeros(0, dtype=np.float64)
+    tune_veto = compute_hard_veto_mask(X[tune_pair_idx]) if tune_pair_idx else np.zeros(0, dtype=bool)
 
     settings = get_settings()
     tau_sweep: list[dict[str, Any]] = []
@@ -218,7 +210,8 @@ def train_and_calibrate(
     )
     cc_metrics = evaluate_clustering(cluster_assignments_to_df(tune_rids_sorted, cc_lbls), tune_gt, split="train")
 
-    # Fit final model on all Train pairs
+    # Fit final model on all Train pairs and final Platt calibrator on all valid OOF scores
+    final_calibrator = PlattCalibrator().fit(winner_oof[valid_oof], y[valid_oof])
     final_model = _make_lgb() if winner_name == "lightgbm" else _make_lr()
     final_model.fit(X, y)
 
@@ -226,7 +219,7 @@ def train_and_calibrate(
         "model_version": "v1.0.0-lgbm-avglink",
         "winner_name": winner_name,
         "model": final_model,
-        "calibrator": calibrator,
+        "calibrator": final_calibrator,
         "feature_names": FEATURE_NAMES,
         "tau_cand": settings.tau_cand,
         "tau_merge": best_tau,

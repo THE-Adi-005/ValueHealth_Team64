@@ -22,3 +22,18 @@
    - **What was wrong:** Initial generator assigned `REC_0000001, REC_0000002, ...` consecutively per patient entity, meaning `record_id` numeric proximity correlated directly with `true_entity_id` and `household_id`.
    - **How we caught it:** Audited generated CSV ID ordering prior to the 200k data freeze (`DATA.md`) to verify no unintended structural hints existed in observable columns.
    - **How we fixed it:** Added deterministic `rng.permutation(len(records))` shuffling of `record_id` before sorting output CSVs by `record_id`, breaking all correlation between `record_id` and latent entities/households.
+
+4. **AI Mistake #4 — Cross-Fold OOF `NaN` Crash During 40k-Density Threshold Tuning (`model.py`)**
+   - **What was wrong:** 5-fold `GroupKFold` wrote OOF scores only for pairs where both records lay in the same fold (`f1 == f2`), leaving cross-fold pairs as `np.nan`. Later combining folds `2+3` for the 40k threshold-tuning slice included cross-fold `(fold 2, fold 3)` pairs and crashed `PlattCalibrator.transform()` with `ValueError: Input X contains NaN`.
+   - **How we caught it:** Observed the exact `sklearn` traceback when running `python -m src.matching.model train`.
+   - **How we fixed it:** Trained an isolated holdout `tau_model` strictly on folds `0+1+2` (with `calibrator_tune` trained on fold `2` from `cal_model` on `0+1`) to score *all* pairs inside the ~40k `folds 3+4` slice cleanly with zero `NaN`s and zero leakage.
+
+5. **AI Mistake #5 — `__main__.PlattCalibrator` Unpickle Failure Under FastAPI & Pytest (`model.py`)**
+   - **What was wrong:** `PlattCalibrator` was defined inside `src/matching/model.py`, which was executed as `__main__` during `python -m src.matching.model train`. `joblib.dump` therefore serialized the class path as `__main__.PlattCalibrator`, crashing `joblib.load()` inside `uvicorn` and `pytest` with `AttributeError`.
+   - **How we caught it:** Automated FastAPI smoke test (`tests/test_phase3.py`) hit `GET /version` and immediately caught the `AttributeError` on `PlattCalibrator`.
+   - **How we fixed it:** Extracted `PlattCalibrator` into dedicated non-entrypoint module `src/matching/calibration.py` and retrained cleanly.
+
+6. **AI Mistake #6 — Review Queue Flooded by Clear `p <= 0.01` Relatives & `p = 1.0` Matches (`review.py`)**
+   - **What was wrong:** `classify_review_pairs()` flagged `COMPOUND_GENDER_CONTRADICTION` whenever `veto and full_token_set >= 0.55` and flagged `POSSIBLE_TWIN_SAME_ADDR_DOB` whenever `twin_flag and p >= 0.25`. That queued `4,709` obvious household rejections (`max_p = 0.0103`) and `p = 1.0000` confident nickname matches.
+   - **How we caught it:** Queried `review_queue` min/max scores by `reason_code` directly in PostgreSQL after the first `dev` run.
+   - **How we fixed it:** Bounded `POSSIBLE_TWIN_SAME_ADDR_DOB` to `[0.20, 0.85]` and `COMPOUND_GENDER_CONTRADICTION` to `veto and p >= 0.20` so reviewers see only genuinely contested pairs.

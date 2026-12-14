@@ -1,0 +1,66 @@
+{
+  "split": "dev",
+  "model_version": "v1.0.0-lgbm-avglink",
+  "tau_merge": 0.35,
+  "blocking_stats": {
+    "pass1_dmeta_last_byear": 23542,
+    "pass1_dmeta_last_byear_sec": 0.205,
+    "pass2_dob_dmeta_first": 17650,
+    "pass2_dob_dmeta_first_sec": 0.092,
+    "pass3a_phone": 20864,
+    "pass3a_phone_sec": 0.116,
+    "pass3b_member_id": 1033,
+    "pass3b_member_id_sec": 0.028,
+    "pass4_postal_dmeta_last": 22071,
+    "pass4_postal_dmeta_last_sec": 0.131,
+    "pass5_fuzzy_and_swaps": 22764,
+    "pass5_sec": 1.005,
+    "total_unique_pairs": 37450,
+    "block_cap_used": 30,
+    "total_sec": 1.691
+  },
+  "blocking_eval": {
+    "split": "dev",
+    "candidate_pairs": 37450,
+    "true_pairs": 24102,
+    "blocked_true_pairs": 23836,
+    "missed_true_pairs": 266,
+    "blocking_recall": 0.988964,
+    "candidate_precision": 0.636475
+  },
+  "clustering_stats": {
+    "n_records": 20061,
+    "n_entities": 7471,
+    "oversized_components_split": 0,
+    "vetoed_edges": 6085
+  },
+  "clustering_eval": {
+    "split": "dev",
+    "n_records": 20061,
+    "pred_entities": 7471,
+    "true_entities": 7415,
+    "max_pred_cluster_size": 6,
+    "singleton_rate": 0.2247,
+    "tp_pairs": 23959,
+    "fp_pairs": 0,
+    "fn_pairs": 143,
+    "pairwise_precision": 1.0,
+    "pairwise_recall": 0.994067,
+    "pairwise_f1": 0.997025
+  },
+  "naive_cc_eval": {
+    "split": "dev",
+    "n_records": 20061,
+    "pred_entities": 7455,
+    "true_entities": 7415,
+    "max_pred_cluster_size": 8,
+    "singleton_rate": 0.2235,
+    "tp_pairs": 24005,
+    "fp_pairs": 39,
+    "fn_pairs": 97,
+    "pairwise_precision": 0.998378,
+    "pairwise_recall": 0.995975,
+    "pairwise_f1": 0.997175
+  },
+  "total_sec": 5.8
+}

@@ -1,0 +1,8 @@
+# Known Limitations — Track E Patient Record Matching
+
+1. **Synthetic Data Distribution:** Dataset uses `en_US` Faker names/addresses and uniform `~50k` volume per source system. Real clinical feeds exhibit skewed regional/ethnic name distributions, long-tail hospital volumes, and non-uniform missingness.
+2. **Deliberate Twin/Household Stress Ratio:** ~2% twin households (`3.48%` of records) and ~9% multi-person households were deliberately generated to stress hard-negative separation above typical natural incidence.
+3. **Blocking Recall Ceiling (~98.9%):** Roughly `1.1%` of true pairs are missed before ML scoring—primarily extreme multi-field corruptions (e.g., simultaneous missing/changed phone + missing/typo DOB + first-character surname typo or surname change with missing DOB).
+4. **In-Memory Pass 5 vs Database Trigrams:** Bulk split evaluation uses fast in-memory `(birth_year, last_initial)` / `(postal, last_initial)` `RapidFuzz` buckets (`~1–27s`) because running 140k individual `pg_trgm` round-trip queries (`~6.1 ms` each) takes ~14 minutes; `pg_trgm` GIN is reserved for live `/match` API lookups and small incremental batches.
+5. **Conservative Average-Linkage Precision vs Recall Trade-Off:** Imputing `0.0` for non-blocked cross-cluster pairs blocks transitive chaining collapse and yields zero false merges on `dev`, at the cost of a small number of missed links when a multi-record cluster has sparse intra-cluster blocking edges.
+6. **Optional Free-Tier Deployment Not Used:** Designed for reproducible local Docker + Python 3.11 execution from `README.md`; no external cloud URL is required or assumed.

@@ -1,0 +1,66 @@
+{
+  "split": "sealed_test",
+  "total_true_pairs": 48169,
+  "total_pred_pairs": 47879,
+  "false_merges_fp": 10,
+  "missed_links_fn": 300,
+  "fp_breakdown": {
+    "by_lookalike_type": {
+      "twin_collision": 10
+    },
+    "by_source_pair": {
+      "clinic <-> pharmacy": 2,
+      "clinic <-> lab": 2,
+      "lab <-> pharmacy": 1,
+      "lab <-> payer": 1,
+      "lab <-> lab": 1,
+      "clinic <-> payer": 1,
+      "clinic <-> clinic": 1,
+      "pharmacy <-> pharmacy": 1
+    }
+  },
+  "fn_breakdown": {
+    "by_pipeline_stage": {
+      "missed_by_blocking": 273,
+      "blocked_then_rejected_by_model_or_clustering": 27
+    },
+    "by_source_pair": {
+      "payer <-> pharmacy": 58,
+      "lab <-> pharmacy": 56,
+      "lab <-> payer": 49,
+      "clinic <-> payer": 42,
+      "clinic <-> lab": 39,
+      "clinic <-> pharmacy": 39,
+      "lab <-> lab": 7,
+      "payer <-> payer": 5,
+      "pharmacy <-> pharmacy": 5
+    },
+    "by_corruption_tag": {
+      "missing_phone": 165,
+      "surname_change": 160,
+      "dob_typo": 149,
+      "missing_member_id": 131,
+      "changed_phone": 124,
+      "missing_dob": 121,
+      "old_or_moved_address": 115,
+      "name_swap": 95,
+      "first_typo": 49,
+      "last_typo": 39,
+      "placeholder_phone": 33,
+      "unmodeled_apt_drift": 31,
+      "missing_gender": 23,
+      "first_initial_only": 21,
+      "dob_swapped_dm": 9,
+      "phonetic_first": 4,
+      "phonetic_last": 4,
+      "nickname": 3
+    },
+    "pairs_with_missing_field": {
+      "raw_dob": 121,
+      "raw_gender": 21,
+      "raw_phone": 165,
+      "raw_address": 38,
+      "raw_member_id": 131
+    }
+  }
+}
